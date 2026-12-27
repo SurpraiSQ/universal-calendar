@@ -1,6 +1,6 @@
 # Universal Calendar — Lesson Manager
 
-An iPhone-first app for a private swimming instructor: lessons, parents/students, payment tracking and a natural-language assistant.
+An iPhone-first app for a private swimming instructor: lessons, clients/optional students, payment tracking and a natural-language assistant.
 
 ## Status
 **Active development — not production-ready.** This is an initial implementation, not a released iOS app. No client data should be entered until Supabase, RLS, privacy requirements and backups have been verified.

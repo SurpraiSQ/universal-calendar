@@ -4,8 +4,8 @@ import type { Student, Lesson } from '../lib/types';
 import { supabase } from '../lib/supabase';
 
 export type AiDraft = {
-  action: 'create_lesson' | 'create_parent' | 'create_student' | 'record_payment' | 'unknown';
-  parent_name?: string;
+  action: 'create_lesson' | 'create_client' | 'create_student' | 'record_payment' | 'unknown';
+  client_name?: string;
   student_name?: string;
   date?: string;
   time?: string;

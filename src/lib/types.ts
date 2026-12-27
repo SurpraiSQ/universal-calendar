@@ -1,4 +1,4 @@
-export type Parent = {
+export type Client = {
   id: string;
   owner_id: string;
   name: string;
@@ -10,7 +10,7 @@ export type Parent = {
 export type Student = {
   id: string;
   owner_id: string;
-  parent_id: string;
+  client_id: string;
   name: string;
   notes: string | null;
 };
@@ -18,7 +18,8 @@ export type Student = {
 export type Lesson = {
   id: string;
   owner_id: string;
-  student_id: string;
+  client_id: string;
+  student_id: string | null;
   starts_at: string;
   duration_minutes: number;
   price_cents: number;
@@ -37,4 +38,4 @@ export type Payment = {
   notes: string | null;
 };
 
-export type LessonDetail = Lesson & { student?: Student; parent?: Parent; paid_cents?: number };
+export type LessonDetail = Lesson & { student?: Student; parent?: Client; paid_cents?: number };

@@ -8,10 +8,10 @@ import Assistant, { type AiDraft } from './components/Assistant';
 import { configured, supabase } from './lib/supabase';
 import { palette } from './lib/colors';
 import { euros, isValidDate, localDate, moneyToCents, timeString } from './lib/date';
-import type { Lesson, Parent, Payment, Student } from './lib/types';
+import type { Lesson, Client, Payment, Student } from './lib/types';
 
 type Tab = 'schedule' | 'clients' | 'payments' | 'assistant';
-type Editor = 'parent' | 'student' | 'lesson' | 'payment' | null;
+type Editor = 'client' | 'student' | 'lesson' | 'payment' | null;
 const hours = Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
 const minutes = ['00','15','30','45'];
 const durations = ['15','30','45','60','75','90','120'];
@@ -25,20 +25,20 @@ export default function LessonManager() {
  const [tab,setTab] = useState<Tab>('schedule');
  const [editor,setEditor] = useState<Editor>(null);
  const [error,setError] = useState('');
- const [parents,setParents] = useState<Parent[]>([]);
+ const [clients,setClients] = useState<Client[]>([]);
  const [students,setStudents] = useState<Student[]>([]);
  const [lessons,setLessons] = useState<Lesson[]>([]);
  const [payments,setPayments] = useState<Payment[]>([]);
  const [selectedDate,setSelectedDate] = useState(localDate(new Date()));
  const [email,setEmail] = useState('');const [password,setPassword] = useState('');const [authBusy,setAuthBusy] = useState(false);
- const [parentName,setParentName] = useState('');const [parentPhone,setParentPhone] = useState('');const [parentTelegram,setParentTelegram] = useState('');
- const [studentName,setStudentName] = useState('');const [studentParent,setStudentParent] = useState('');
- const [lessonStudent,setLessonStudent] = useState('');const [lessonDate,setLessonDate] = useState(localDate(new Date()));
+ const [clientName,setClientName] = useState('');const [clientPhone,setClientPhone] = useState('');const [clientTelegram,setClientTelegram] = useState('');
+ const [studentName,setStudentName] = useState('');const [studentClient,setStudentClient] = useState('');
+ const [lessonStudent,setLessonStudent] = useState('');const [lessonClient,setLessonClient] = useState('');const [lessonDate,setLessonDate] = useState(localDate(new Date()));
  const [lessonHour,setLessonHour] = useState('14');const [lessonMinute,setLessonMinute] = useState('00');
  const [lessonDuration,setLessonDuration] = useState('45');const [lessonPrice,setLessonPrice] = useState('35');
  const [lessonLocation,setLessonLocation] = useState('');const [lessonNotes,setLessonNotes] = useState('');
  const [selectedLesson,setSelectedLesson] = useState('');
- const [editingParent,setEditingParent] = useState<string|null>(null);
+ const [editingClient,setEditingClient] = useState<string|null>(null);
  const [editingStudent,setEditingStudent] = useState<string|null>(null);
  const [editingLesson,setEditingLesson] = useState<string|null>(null);
  const [paidAmount,setPaidAmount] = useState('');const [paidMethod,setPaidMethod] = useState<Payment['method']>('mobilepay');
@@ -47,20 +47,20 @@ export default function LessonManager() {
  useEffect(()=>{
   if(!supabase){setBooting(false);return;}
   supabase.auth.getUser().then(({data})=>{setUser(data.user);setBooting(false);}).catch(()=>setBooting(false));
-  const {data:sub}=supabase.auth.onAuthStateChange((_event,session)=>{setUser(session?.user || null);if(!session){setParents([]);setStudents([]);setLessons([]);setPayments([]);}});
+  const {data:sub}=supabase.auth.onAuthStateChange((_event,session)=>{setUser(session?.user || null);if(!session){setClients([]);setStudents([]);setLessons([]);setPayments([]);}});
   return ()=>sub.subscription.unsubscribe();
  },[]);
  const refresh = useCallback(async () => {
   if(!supabase || !user)return;
   const [p,s,l,pm]=await Promise.all([
-    supabase.from('parents').select('*').order('name'),
+    supabase.from('clients').select('*').order('name'),
     supabase.from('students').select('*').order('name'),
     supabase.from('lessons').select('*').order('starts_at'),
     supabase.from('payments').select('*').order('paid_at',{ascending:false}),
   ]);
   const failure=[p.error,s.error,l.error,pm.error].find(Boolean);
   if(failure){setError(failure.message);return;}
-  setParents((p.data||[]) as Parent[]);
+  setClients((p.data||[]) as Client[]);
   setStudents((s.data||[]) as Student[]);
   setLessons((l.data||[]) as Lesson[]);
   setPayments((pm.data||[]) as Payment[]);
@@ -72,24 +72,24 @@ export default function LessonManager() {
  const totalRevenue=payments.reduce((sum,p)=>sum+p.amount_cents,0);
  const paidFor=(id:string)=>payments.filter(p=>p.lesson_id===id).reduce((sum,p)=>sum+p.amount_cents,0);
  const studentById=(id:string)=>students.find(s=>s.id===id);
- const parentById=(id:string)=>parents.find(p=>p.id===id);
- const person=(lesson:Lesson)=>{const s=studentById(lesson.student_id);return s ? `${s.name} · ${parentById(s.parent_id)?.name || 'Parent'}` : 'Unknown student';};
+ const clientById=(id:string)=>clients.find(p=>p.id===id);
+ const person=(lesson:Lesson)=>{const s=lesson.student_id?studentById(lesson.student_id):null;const client=clientById(lesson.client_id);return s ? `${s.name} · ${client?.name || 'Client'}` : (client?.name || 'Unknown client');};
  const shiftDate=(amount:number)=>{const d=new Date(selectedDate+'T12:00:00');d.setDate(d.getDate()+amount);setSelectedDate(localDate(d));};
  const call = async (fn:()=>Promise<void>)=>{setSaving(true);try{await fn();setEditor(null);await refresh();}catch(e){Alert.alert('Could not save',e instanceof Error?e.message:'Unknown error');}finally{setSaving(false);}};
  const insert = async (table:string,row:Record<string,unknown>)=>{if(!supabase||!user)throw Error('Sign in first');const {error:e}=await supabase.from(table).insert({...row,owner_id:user.id});if(e)throw e;};
  const updateLesson = (id:string,status:Lesson['status'])=>call(async()=>{if(!supabase)throw Error('Not connected');const {error:e}=await supabase.from('lessons').update({status}).eq('id',id);if(e)throw e;});
  const open = (e:Editor)=>{
-  setEditingParent(null);setEditingStudent(null);setEditingLesson(null);
+  setEditingClient(null);setEditingStudent(null);setEditingLesson(null);
   setEditor(e);setError('');
-  if(e==='lesson'){setLessonDate(selectedDate);setLessonStudent(students[0]?.id||'');}
-  if(e==='student')setStudentParent(parents[0]?.id||'');
+  if(e==='lesson'){setLessonDate(selectedDate);setLessonClient(clients[0]?.id||'');setLessonStudent('');}
+  if(e==='student')setStudentClient(clients[0]?.id||'');
   if(e==='payment'){setSelectedLesson(lessons[0]?.id||'');setPaidAmount('');}
  };
- const editParent=(p:Parent)=>{setEditingParent(p.id);setParentName(p.name);setParentPhone(p.phone||'');setParentTelegram(p.telegram_username||'');setEditor('parent');};
- const editStudent=(s:Student)=>{setEditingStudent(s.id);setStudentName(s.name);setStudentParent(s.parent_id);setEditor('student');};
+ const editClient=(p:Client)=>{setEditingClient(p.id);setClientName(p.name);setClientPhone(p.phone||'');setClientTelegram(p.telegram_username||'');setEditor('client');};
+ const editStudent=(s:Student)=>{setEditingStudent(s.id);setStudentName(s.name);setStudentClient(s.client_id);setEditor('student');};
  const editLesson=(l:Lesson)=>{
   const d=new Date(l.starts_at);
-  setEditingLesson(l.id);setLessonStudent(l.student_id);setLessonDate(localDate(d));
+  setEditingLesson(l.id);setLessonClient(l.client_id);setLessonStudent(l.student_id||'');setLessonDate(localDate(d));
   setLessonHour(String(d.getHours()).padStart(2,'0'));setLessonMinute(String(Math.floor(d.getMinutes()/15)*15).padStart(2,'0'));
   setLessonDuration(String(l.duration_minutes));setLessonPrice(String(l.price_cents/100));
   setLessonLocation(l.location||'');setLessonNotes(l.notes||'');setEditor('lesson');
@@ -100,31 +100,31 @@ export default function LessonManager() {
    const chosen = await Contact.presentPicker();
    if (!chosen) return;
    const details = await chosen.getDetails([ContactField.FULL_NAME, ContactField.PHONES]);
-   if(details.fullName)setParentName(details.fullName);
-   if(details.phones?.[0]?.number)setParentPhone(details.phones[0].number);
+   if(details.fullName)setClientName(details.fullName);
+   if(details.phones?.[0]?.number)setClientPhone(details.phones[0].number);
   } catch(e) { Alert.alert('Contacts unavailable',e instanceof Error ? e.message : 'Enter details manually'); }
  };
- const saveParent=()=>call(async()=>{
-  if(!parentName.trim())throw Error('Name is required');
-  const row={name:parentName.trim(),phone:parentPhone.trim()||null,telegram_username:parentTelegram.trim()||null};
-  if(editingParent){if(!supabase)throw Error('Not connected');const {error:e}=await supabase.from('parents').update(row).eq('id',editingParent);if(e)throw e;}
-  else await insert('parents',row);
-  setEditingParent(null);setParentName('');setParentPhone('');setParentTelegram('');
+ const saveClient=()=>call(async()=>{
+  if(!clientName.trim())throw Error('Name is required');
+  const row={name:clientName.trim(),phone:clientPhone.trim()||null,telegram_username:clientTelegram.trim()||null};
+  if(editingClient){if(!supabase)throw Error('Not connected');const {error:e}=await supabase.from('clients').update(row).eq('id',editingClient);if(e)throw e;}
+  else await insert('clients',row);
+  setEditingClient(null);setClientName('');setClientPhone('');setClientTelegram('');
  });
  const saveStudent=()=>call(async()=>{
-  if(!studentName.trim()||!studentParent)throw Error('Select a parent and enter a student name');
-  const row={name:studentName.trim(),parent_id:studentParent};
+  if(!studentName.trim()||!studentClient)throw Error('Select a client and enter a student name');
+  const row={name:studentName.trim(),client_id:studentClient};
   if(editingStudent){if(!supabase)throw Error('Not connected');const {error:e}=await supabase.from('students').update(row).eq('id',editingStudent);if(e)throw e;}
   else await insert('students',row);
   setEditingStudent(null);setStudentName('');
  });
  const saveLesson=()=>call(async()=>{
-  if(!lessonStudent)throw Error('Create a student first');
+  if(!lessonClient)throw Error('Create a client first');
   if(!isValidDate(lessonDate))throw Error('Date must be YYYY-MM-DD');
   const cents=moneyToCents(lessonPrice);if(cents===null)throw Error('Enter a valid price');
   const start=new Date(`${lessonDate}T${lessonHour}:${lessonMinute}:00`);
   if(Number.isNaN(start.getTime()))throw Error('Invalid time');
-  const row={student_id:lessonStudent,starts_at:start.toISOString(),duration_minutes:Number(lessonDuration),price_cents:cents,location:lessonLocation.trim()||null,notes:lessonNotes.trim()||null};
+  const row={client_id:lessonClient,student_id:lessonStudent||null,starts_at:start.toISOString(),duration_minutes:Number(lessonDuration),price_cents:cents,location:lessonLocation.trim()||null,notes:lessonNotes.trim()||null};
   if(editingLesson){if(!supabase)throw Error('Not connected');const {error:e}=await supabase.from('lessons').update(row).eq('id',editingLesson);if(e)throw e;}
   else await insert('lessons',{...row,status:'scheduled'});
   setEditingLesson(null);
@@ -132,13 +132,13 @@ export default function LessonManager() {
  });
  const savePayment=()=>call(async()=>{const cents=moneyToCents(paidAmount);if(!selectedLesson||cents===null||cents<=0)throw Error('Select a lesson and positive amount');await insert('payments',{lesson_id:selectedLesson,amount_cents:cents,method:paidMethod});setPaidAmount('');});
  const confirmDraft=async(d:AiDraft)=>{
-  if(d.action==='create_parent' && d.parent_name?.trim()){
-   await insert('parents',{name:d.parent_name.trim()});await refresh();return;
+  if(d.action==='create_client' && d.client_name?.trim()){
+   await insert('clients',{name:d.client_name.trim()});await refresh();return;
   }
-  if(d.action==='create_student' && d.student_name?.trim() && d.parent_name?.trim()){
-   const matches=parents.filter(p=>p.name.toLowerCase()===d.parent_name!.toLowerCase());
-   if(matches.length!==1)throw Error('Parent not found uniquely. Create/select parent manually.');
-   await insert('students',{name:d.student_name.trim(),parent_id:matches[0].id});await refresh();return;
+  if(d.action==='create_student' && d.student_name?.trim() && d.client_name?.trim()){
+   const matches=clients.filter(p=>p.name.toLowerCase()===d.client_name!.toLowerCase());
+   if(matches.length!==1)throw Error('Client not found uniquely. Create/select client manually.');
+   await insert('students',{name:d.student_name.trim(),client_id:matches[0].id});await refresh();return;
   }
   if(d.action==='create_lesson'){
    const matches=students.filter(s=>s.name.toLowerCase()===d.student_name?.toLowerCase());
@@ -149,7 +149,7 @@ export default function LessonManager() {
    const duration=d.duration_minutes ?? 60;
    const price=d.price_cents ?? 0;
    if(!Number.isInteger(duration)||duration<15||duration>480||!Number.isInteger(price)||price<0)throw Error('Invalid duration or price');
-   await insert('lessons',{student_id:matches[0].id,starts_at:dt.toISOString(),duration_minutes:duration,price_cents:price,status:'scheduled',notes:d.notes||null});await refresh();return;
+   await insert('lessons',{client_id:matches[0].client_id,student_id:matches[0].id,starts_at:dt.toISOString(),duration_minutes:duration,price_cents:price,status:'scheduled',notes:d.notes||null});await refresh();return;
   }
   throw Error('This AI operation is not enabled yet. Use the normal editor.');
  };
@@ -209,10 +209,10 @@ export default function LessonManager() {
    </>}
    {tab==='clients'&&<>
     <Text style={{color:c.text,fontSize:22,fontWeight:'700',marginBottom:10}}>Clients</Text>
-    <View style={{flexDirection:'row',gap:8,marginBottom:13}}><View style={{flex:1}}>{button('+ Parent',()=>open('parent'),true)}</View><View style={{flex:1}}>{button('+ Student',()=>open('student'))}</View></View>
-    {parents.length===0?card(muted('Create your first parent contact.')):parents.map(p=><View key={p.id}>{card(<>
-     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>{text(p.name,true)}<Pressable onPress={()=>editParent(p)}><Text style={{color:c.primary}}>Edit</Text></Pressable></View>{p.phone&&muted(p.phone)}
-     {students.filter(s=>s.parent_id===p.id).map(s=><Pressable key={s.id} onPress={()=>editStudent(s)}><Text style={{color:c.muted,marginTop:8}}>• {s.name}  ·  Edit</Text></Pressable>)}
+    <View style={{flexDirection:'row',gap:8,marginBottom:13}}><View style={{flex:1}}>{button('+ Client',()=>open('client'),true)}</View><View style={{flex:1}}>{button('+ Student',()=>open('student'))}</View></View>
+    {clients.length===0?card(muted('Create your first client contact.')):clients.map(p=><View key={p.id}>{card(<>
+     <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>{text(p.name,true)}<Pressable onPress={()=>editClient(p)}><Text style={{color:c.primary}}>Edit</Text></Pressable></View>{p.phone&&muted(p.phone)}
+     {students.filter(s=>s.client_id===p.id).map(s=><Pressable key={s.id} onPress={()=>editStudent(s)}><Text style={{color:c.muted,marginTop:8}}>• {s.name}  ·  Edit</Text></Pressable>)}
      <View style={{flexDirection:'row',gap:14,marginTop:12}}>
       {p.phone&&<Pressable onPress={()=>void Linking.openURL('https://wa.me/'+p.phone!.replace(/\D/g,''))}><Text style={{color:c.primary}}>WhatsApp</Text></Pressable>}
       {p.telegram_username&&<Pressable onPress={()=>void Linking.openURL('https://t.me/'+p.telegram_username!.replace(/^@/,''))}><Text style={{color:c.primary}}>Telegram</Text></Pressable>}
@@ -225,7 +225,7 @@ export default function LessonManager() {
     {card(<>{muted('Recorded income')}{text(euros(totalRevenue),true)}</>)}
     {button('+ Record payment',()=>open('payment'),true)}
     <View style={{height:12}}/>
-    {payments.map(p=><View key={p.id}>{card(<>{text(`${euros(p.amount_cents)} · ${p.method}`,true)}{muted(new Date(p.paid_at).toLocaleDateString())}{muted(person(lessons.find(l=>l.id===p.lesson_id)||{student_id:''} as Lesson))}</>)}</View>)}
+    {payments.map(p=><View key={p.id}>{card(<>{text(`${euros(p.amount_cents)} · ${p.method}`,true)}{muted(new Date(p.paid_at).toLocaleDateString())}{muted(person(lessons.find(l=>l.id===p.lesson_id)||{client_id:'',student_id:null} as Lesson))}</>)}</View>)}
    </>}
    {tab==='assistant'&&<Assistant students={students} lessons={lessons} confirmDraft={confirmDraft} colors={c}/>}
   </ScrollView>
@@ -236,28 +236,30 @@ export default function LessonManager() {
    <SafeAreaView style={{flex:1,backgroundColor:c.bg}}>
     <ScrollView contentContainerStyle={{padding:20,paddingBottom:50}} keyboardShouldPersistTaps="handled">
      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:20}}>
-      <Text style={{fontSize:22,fontWeight:'700',color:c.text}}>{editor==='parent'?(editingParent?'Edit parent':'New parent'):editor==='student'?(editingStudent?'Edit student':'New student'):editor==='lesson'?(editingLesson?'Edit lesson':'New lesson'):'Record payment'}</Text>
+      <Text style={{fontSize:22,fontWeight:'700',color:c.text}}>{editor==='client'?(editingClient?'Edit client':'New client'):editor==='student'?(editingStudent?'Edit student':'New student'):editor==='lesson'?(editingLesson?'Edit lesson':'New lesson'):'Record payment'}</Text>
       <Pressable onPress={()=>setEditor(null)}><Text style={{color:c.primary}}>Cancel</Text></Pressable>
      </View>
-     {editor==='parent'&&<>
+     {editor==='client'&&<>
       {button('Choose from iPhone contacts',()=>void chooseContact())}
       <View style={{height:12}}/>
-      <Field label="Parent / client name" value={parentName} onChangeText={setParentName} colors={c}/>
-      <Field label="Phone (+country code)" value={parentPhone} onChangeText={setParentPhone} keyboardType="phone-pad" colors={c}/>
-      <Field label="Telegram username (optional)" value={parentTelegram} onChangeText={setParentTelegram} colors={c}/>
-      {button(saving?'Saving…':'Save parent',saveParent,true)}
+      <Field label="Client / client name" value={clientName} onChangeText={setClientName} colors={c}/>
+      <Field label="Phone (+country code)" value={clientPhone} onChangeText={setClientPhone} keyboardType="phone-pad" colors={c}/>
+      <Field label="Telegram username (optional)" value={clientTelegram} onChangeText={setClientTelegram} colors={c}/>
+      {button(saving?'Saving…':'Save client',saveClient,true)}
      </>}
      {editor==='student'&&<>
       <Field label="Student / child name" value={studentName} onChangeText={setStudentName} colors={c}/>
-      <Text style={{color:c.muted,marginBottom:8}}>Parent</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap'}}>{parents.map(p=>chip(p.name,()=>setStudentParent(p.id),studentParent===p.id))}</View>
-      {parents.length===0&&muted('Create a parent first.')}
+      <Text style={{color:c.muted,marginBottom:8}}>Client</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap'}}>{clients.map(p=>chip(p.name,()=>setStudentClient(p.id),studentClient===p.id))}</View>
+      {clients.length===0&&muted('Create a client first.')}
       {button(saving?'Saving…':'Save student',saveStudent,true)}
      </>}
      {editor==='lesson'&&<>
-      <Text style={{color:c.muted,marginBottom:6}}>Student</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap'}}>{students.map(s=>chip(s.name,()=>setLessonStudent(s.id),lessonStudent===s.id))}</View>
-      {students.length===0&&muted('Create parent and student records first.')}
+      <Text style={{color:c.muted,marginBottom:6}}>Client</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap'}}>{clients.map(cl=>chip(cl.name,()=>{setLessonClient(cl.id);setLessonStudent('');},lessonClient===cl.id))}</View>
+      <Text style={{color:c.muted,marginBottom:6}}>Student (optional)</Text>
+      <View style={{flexDirection:'row',flexWrap:'wrap'}}>{chip('No student',()=>setLessonStudent(''),!lessonStudent)}{students.filter(s=>s.client_id===lessonClient).map(s=>chip(s.name,()=>setLessonStudent(s.id),lessonStudent===s.id))}</View>
+      {clients.length===0&&muted('Create a client first. Students are optional.')}
       <Field label="Date (YYYY-MM-DD)" value={lessonDate} onChangeText={setLessonDate} colors={c}/>
       <View style={{flexDirection:'row',gap:8,marginBottom:12}}>
        <Wheel label="Hour" values={hours} value={lessonHour} onChange={setLessonHour} colors={c}/>

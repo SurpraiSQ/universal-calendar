@@ -2,7 +2,7 @@
 -- Apply on a fresh Supabase project. Never disable RLS.
 create extension if not exists pgcrypto;
 
-create table if not exists public.parents (
+create table if not exists public.clients (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
  name text not null check (char_length(trim(name)) between 1 and 150),
@@ -15,17 +15,19 @@ create table if not exists public.parents (
 create table if not exists public.students (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
- parent_id uuid not null,
+ client_id uuid not null,
  name text not null check (char_length(trim(name)) between 1 and 150),
  notes text,
  created_at timestamptz not null default now(),
- foreign key (owner_id,parent_id) references public.parents(owner_id,id) on delete cascade,
- unique(owner_id,id)
+ foreign key (owner_id,client_id) references public.clients(owner_id,id) on delete cascade,
+ unique(owner_id,id),
+ unique(owner_id,client_id,id)
 );
 create table if not exists public.lessons (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
- student_id uuid not null,
+ client_id uuid not null,
+ student_id uuid,
  starts_at timestamptz not null,
  duration_minutes integer not null check (duration_minutes between 15 and 480),
  price_cents integer not null check (price_cents >= 0),
@@ -34,7 +36,8 @@ create table if not exists public.lessons (
  location text,
  notes text,
  created_at timestamptz not null default now(),
- foreign key (owner_id,student_id) references public.students(owner_id,id),
+ foreign key (owner_id,client_id) references public.clients(owner_id,id),
+ foreign key (owner_id,client_id,student_id) references public.students(owner_id,client_id,id),
  unique(owner_id,id)
 );
 create table if not exists public.payments (
@@ -50,21 +53,22 @@ create table if not exists public.payments (
  unique(owner_id,id)
 );
 
-create index if not exists parents_owner_idx on public.parents(owner_id);
-create index if not exists students_parent_idx on public.students(owner_id,parent_id);
+create index if not exists clients_owner_idx on public.clients(owner_id);
+create index if not exists students_client_idx on public.students(owner_id,client_id);
+create index if not exists lessons_client_idx on public.lessons(owner_id,client_id);
 create index if not exists lessons_time_idx on public.lessons(owner_id,starts_at);
 create index if not exists payments_lesson_idx on public.payments(owner_id,lesson_id);
 
-alter table public.parents enable row level security;
+alter table public.clients enable row level security;
 alter table public.students enable row level security;
 alter table public.lessons enable row level security;
 alter table public.payments enable row level security;
 
 -- A user may ONLY access their own rows. Parent/child FK also checks ownership.
-create policy "owner can select parents" on public.parents for select to authenticated using (owner_id = (select auth.uid()));
-create policy "owner can insert parents" on public.parents for insert to authenticated with check (owner_id = (select auth.uid()));
-create policy "owner can update parents" on public.parents for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
-create policy "owner can delete parents" on public.parents for delete to authenticated using (owner_id = (select auth.uid()));
+create policy "owner can select clients" on public.clients for select to authenticated using (owner_id = (select auth.uid()));
+create policy "owner can insert clients" on public.clients for insert to authenticated with check (owner_id = (select auth.uid()));
+create policy "owner can update clients" on public.clients for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+create policy "owner can delete clients" on public.clients for delete to authenticated using (owner_id = (select auth.uid()));
 
 create policy "owner can select students" on public.students for select to authenticated using (owner_id = (select auth.uid()));
 create policy "owner can insert students" on public.students for insert to authenticated with check (owner_id = (select auth.uid()));
@@ -80,3 +84,7 @@ create policy "owner can select payments" on public.payments for select to authe
 create policy "owner can insert payments" on public.payments for insert to authenticated with check (owner_id = (select auth.uid()));
 create policy "owner can update payments" on public.payments for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 create policy "owner can delete payments" on public.payments for delete to authenticated using (owner_id = (select auth.uid()));
+
+-- Restrict table API grants to authenticated users; RLS remains authoritative.
+grant select, insert, update, delete on public.clients, public.students, public.lessons, public.payments to authenticated;
+revoke all on public.clients, public.students, public.lessons, public.payments from anon;
