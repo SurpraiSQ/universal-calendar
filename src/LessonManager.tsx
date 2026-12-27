@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, Pressable, SafeAreaView, ScrollView, Text, View, useColorScheme } from 'react-native';
 import type { User } from '@supabase/supabase-js';
+import { Contact, ContactField } from 'expo-contacts';
 import Field from './components/Field';
 import Wheel from './components/Wheel';
 import Assistant, { type AiDraft } from './components/Assistant';
@@ -92,6 +93,16 @@ export default function LessonManager() {
   setLessonHour(String(d.getHours()).padStart(2,'0'));setLessonMinute(String(Math.floor(d.getMinutes()/15)*15).padStart(2,'0'));
   setLessonDuration(String(l.duration_minutes));setLessonPrice(String(l.price_cents/100));
   setLessonLocation(l.location||'');setLessonNotes(l.notes||'');setEditor('lesson');
+ };
+ const chooseContact = async () => {
+  try {
+   // Explicit selection; the app never imports the whole address book.
+   const chosen = await Contact.presentPicker();
+   if (!chosen) return;
+   const details = await chosen.getDetails([ContactField.FULL_NAME, ContactField.PHONES]);
+   if(details.fullName)setParentName(details.fullName);
+   if(details.phones?.[0]?.number)setParentPhone(details.phones[0].number);
+  } catch(e) { Alert.alert('Contacts unavailable',e instanceof Error ? e.message : 'Enter details manually'); }
  };
  const saveParent=()=>call(async()=>{
   if(!parentName.trim())throw Error('Name is required');
@@ -229,6 +240,8 @@ export default function LessonManager() {
       <Pressable onPress={()=>setEditor(null)}><Text style={{color:c.primary}}>Cancel</Text></Pressable>
      </View>
      {editor==='parent'&&<>
+      {button('Choose from iPhone contacts',()=>void chooseContact())}
+      <View style={{height:12}}/>
       <Field label="Parent / client name" value={parentName} onChangeText={setParentName} colors={c}/>
       <Field label="Phone (+country code)" value={parentPhone} onChangeText={setParentPhone} keyboardType="phone-pad" colors={c}/>
       <Field label="Telegram username (optional)" value={parentTelegram} onChangeText={setParentTelegram} colors={c}/>
