@@ -5,8 +5,10 @@ import { createClient } from '@supabase/supabase-js';
 // Public project URL and publishable key are safe in a distributed app.
 // All user data is restricted by authenticated PostgreSQL RLS policies.
 // NEVER put sb_secret/service_role/database credentials in EXPO_PUBLIC_*.
-const url = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
-const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
+// Built-in public client configuration allows testing without manually copying a .env file.
+// This is a publishable key, NOT a database secret or service-role key.
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://tcsswqrcasoitoeatimc.supabase.co';
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_LrpgK5ud4aSvpZNfpDBq4A_dNYAeV-c";
 export const configured = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) &&
   (key.startsWith('sb_publishable_') || key.startsWith('eyJ'));
 
