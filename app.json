@@ -14,7 +14,13 @@
       }
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Select a parent contact to add to your private lesson records."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
