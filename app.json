@@ -26,6 +26,12 @@
         {
           "faceIDPermission": "Allow Universal Calendar to unlock securely with Face ID."
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Universal Calendar to unlock with Face ID."
+        }
       ]
     ],
     "experiments": {

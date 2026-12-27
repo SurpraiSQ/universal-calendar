@@ -47,3 +47,11 @@ If you cloned before, use `git pull` instead of `git clone`.
 
 ### Privacy and security
 Do not expose a database password, `service_role` key, `sb_secret_...` or session tokens. The embedded `sb_publishable_` key is designed for distribution in the mobile client. Table authorization is enforced by Supabase RLS. Use fake records for testing and verify cross-user isolation before storing real clients.
+
+### Calendar and payment statistics
+- Calendar: choose Day, Week or Month. The arrows move the selected period; Today returns to today's agenda. Tap the date header to open the month, then a date to open its agenda.
+- Payments: select Week, Month or Date range. Received money is grouped by actual payment date and method. The history filter changes the displayed payments and subtotal. Scheduled/completed value and unpaid completed lessons use lesson dates; prior or later payments still reduce the unpaid balance.
+- Record a payment with today or an earlier date. Try two partial payments for the same fictional lesson on different dates, then confirm period and method totals.
+- Settings: enable biometric unlock on a supported enrolled device after signing in with email/password. Lock by leaving the app or relaunching it. Cancel the prompt to check that data stays hidden; sign out and sign in with email/password to recover. This is a local app lock around the saved Supabase session, not a server-side biometric identity provider. No password or biometric data is saved by the app.
+- Face ID cannot be tested in Expo Go on iOS. Use a dedicated signed iOS build to test it. The Settings screen explains the limitation; other features remain testable in Expo Go. Touch ID and Android biometrics require compatible enrolled hardware.
+- After downloading a new ZIP, run `npm.cmd install` and `npx.cmd expo start --go --lan -c` from the directory containing package.json.
