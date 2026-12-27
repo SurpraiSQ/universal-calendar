@@ -1,12 +1,12 @@
 import { useRef, useEffect } from 'react';
-import { ScrollView, Text, View, Pressable, Platform } from 'react-native';
+import { ScrollView, Text, View, Pressable, Platform, type ScrollViewInstance } from 'react-native';
 
 /** Simple accessible spinning selector. Verify snapping/scroll physics on a physical iPhone. */
 export default function Wheel({ label, values, value, onChange, colors }: {
  label: string; values: string[]; value: string; onChange: (value: string) => void;
  colors: { text: string; muted: string; border: string; surface: string; primary: string };
 }) {
- const ref = useRef<ScrollView>(null);
+ const ref = useRef<ScrollViewInstance>(null);
  const height = 42;
  useEffect(() => {
   const idx = values.indexOf(value);
