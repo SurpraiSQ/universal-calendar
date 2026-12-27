@@ -273,7 +273,7 @@ export default function LessonManager() {
      </>}
      {editor==='payment'&&<>
       <Text style={{color:c.muted,marginBottom:6}}>Lesson</Text>
-      {lessons.map(l=>chip(`${timeString(l.starts_at)} ${localDate(new Date(l.starts_at))} · ${studentById(l.student_id)?.name||''}`,()=>setSelectedLesson(l.id),selectedLesson===l.id))}
+      {lessons.map(l=>chip(`${timeString(l.starts_at)} ${localDate(new Date(l.starts_at))} · ${(l.student_id ? studentById(l.student_id)?.name : clientById(l.client_id)?.name)||''}`,()=>setSelectedLesson(l.id),selectedLesson===l.id))}
       <Field label="Amount received (€)" value={paidAmount} onChangeText={setPaidAmount} keyboardType="decimal-pad" colors={c}/>
       <Text style={{color:c.muted,marginBottom:6}}>Payment method</Text>
       <View style={{flexDirection:'row',flexWrap:'wrap'}}>{methods.map(m=>chip(m,()=>setPaidMethod(m),paidMethod===m))}</View>
