@@ -1,4 +1,4 @@
--- Universal Calendar MVP: parent/student/lesson/payment model.
+-- Universal Calendar MVP: clients, optional students, lessons, payments.
 -- Apply on a fresh Supabase project. Never disable RLS.
 create extension if not exists pgcrypto;
 
@@ -64,7 +64,7 @@ alter table public.students enable row level security;
 alter table public.lessons enable row level security;
 alter table public.payments enable row level security;
 
--- A user may ONLY access their own rows. Parent/child FK also checks ownership.
+-- A user may ONLY access their own rows. Client/student FK also checks ownership.
 create policy "owner can select clients" on public.clients for select to authenticated using (owner_id = (select auth.uid()));
 create policy "owner can insert clients" on public.clients for insert to authenticated with check (owner_id = (select auth.uid()));
 create policy "owner can update clients" on public.clients for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));

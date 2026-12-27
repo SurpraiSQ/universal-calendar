@@ -4,8 +4,8 @@
 This repository contains an early working-code skeleton for core screens and a database migration. It has not yet been run against the user's Supabase project or tested on their iPhone. The Legacy embedded AI was removed from the visible app. External ChatGPT/Claude MCP integration is planned in issue #6 and is not yet available. Never call it a finished production MVP.
 
 ## Required external setup
-- Supabase project created manually by owner in EU region.
-- Email Auth configured; two migrations applied in order.
+- Supabase project `tcsswqrcasoitoeatimc` is live in `eu-west-1` (Ireland, EU); both migrations applied remotely and schema verified.
+- Email Auth login must be checked with test users; account email confirmation and reset must be tested.
 - EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in local .env (NOT committed).
 - Do NOT deploy the old Groq function. MCP is not yet implemented; no AI features are currently available in test builds.
 - Apple Developer Program, EAS iOS build, App Store review and Apple Unlisted request.
