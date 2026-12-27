@@ -4,13 +4,12 @@ import type { User } from '@supabase/supabase-js';
 import { Contact, ContactField } from 'expo-contacts';
 import Field from './components/Field';
 import Wheel from './components/Wheel';
-import Assistant, { type AiDraft } from './components/Assistant';
 import { configured, supabase } from './lib/supabase';
 import { palette } from './lib/colors';
 import { euros, isValidDate, localDate, moneyToCents, timeString } from './lib/date';
 import type { Lesson, Client, Payment, Student } from './lib/types';
 
-type Tab = 'schedule' | 'clients' | 'payments' | 'assistant';
+type Tab = 'schedule' | 'clients' | 'payments';
 type Editor = 'client' | 'student' | 'lesson' | 'payment' | null;
 const hours = Array.from({length:24},(_,i)=>String(i).padStart(2,'0'));
 const minutes = ['00','15','30','45'];
@@ -131,28 +130,6 @@ export default function LessonManager() {
   setLessonNotes('');
  });
  const savePayment=()=>call(async()=>{const cents=moneyToCents(paidAmount);if(!selectedLesson||cents===null||cents<=0)throw Error('Select a lesson and positive amount');await insert('payments',{lesson_id:selectedLesson,amount_cents:cents,method:paidMethod});setPaidAmount('');});
- const confirmDraft=async(d:AiDraft)=>{
-  if(d.action==='create_client' && d.client_name?.trim()){
-   await insert('clients',{name:d.client_name.trim()});await refresh();return;
-  }
-  if(d.action==='create_student' && d.student_name?.trim() && d.client_name?.trim()){
-   const matches=clients.filter(p=>p.name.toLowerCase()===d.client_name!.toLowerCase());
-   if(matches.length!==1)throw Error('Client not found uniquely. Create/select client manually.');
-   await insert('students',{name:d.student_name.trim(),client_id:matches[0].id});await refresh();return;
-  }
-  if(d.action==='create_lesson'){
-   const matches=students.filter(s=>s.name.toLowerCase()===d.student_name?.toLowerCase());
-   if(matches.length!==1)throw Error('Student not found uniquely. Choose a student manually.');
-   if(!d.date||!isValidDate(d.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(d.time||''))throw Error('Precise date and time are required.');
-   const dt=new Date(d.date+'T'+d.time+':00');
-   if(Number.isNaN(dt.getTime()))throw Error('Invalid date');
-   const duration=d.duration_minutes ?? 60;
-   const price=d.price_cents ?? 0;
-   if(!Number.isInteger(duration)||duration<15||duration>480||!Number.isInteger(price)||price<0)throw Error('Invalid duration or price');
-   await insert('lessons',{client_id:matches[0].client_id,student_id:matches[0].id,starts_at:dt.toISOString(),duration_minutes:duration,price_cents:price,status:'scheduled',notes:d.notes||null});await refresh();return;
-  }
-  throw Error('This AI operation is not enabled yet. Use the normal editor.');
- };
  const button=(label:string,onPress:()=>void,primary=false)=>(
   <Pressable accessibilityRole="button" onPress={onPress} style={{ backgroundColor: primary?c.primary:c.surface, paddingVertical:12,paddingHorizontal:15,borderRadius:12,borderWidth:primary?0:1,borderColor:c.border,marginTop:5 }}>
    <Text style={{ color:primary?'#fff':c.text,fontWeight:'700',textAlign:'center' }}>{label}</Text>
@@ -227,10 +204,9 @@ export default function LessonManager() {
     <View style={{height:12}}/>
     {payments.map(p=><View key={p.id}>{card(<>{text(`${euros(p.amount_cents)} · ${p.method}`,true)}{muted(new Date(p.paid_at).toLocaleDateString())}{muted(person(lessons.find(l=>l.id===p.lesson_id)||{client_id:'',student_id:null} as Lesson))}</>)}</View>)}
    </>}
-   {tab==='assistant'&&<Assistant students={students} lessons={lessons} confirmDraft={confirmDraft} colors={c}/>}
   </ScrollView>
   <View style={{flexDirection:'row',justifyContent:'space-around',backgroundColor:c.surface,borderTopWidth:1,borderTopColor:c.border,paddingTop:12,paddingBottom:12}}>
-   {([['schedule','Calendar'],['clients','Clients'],['payments','Payments'],['assistant','AI ✨']] as [Tab,string][]).map(([id,label])=><Pressable key={id} onPress={()=>setTab(id)} style={{padding:7}}><Text style={{color:tab===id?c.primary:c.muted,fontWeight:tab===id?'800':'500'}}>{label}</Text></Pressable>)}
+   {([['schedule','Calendar'],['clients','Clients'],['payments','Payments']] as [Tab,string][]).map(([id,label])=><Pressable key={id} onPress={()=>setTab(id)} style={{padding:7}}><Text style={{color:tab===id?c.primary:c.muted,fontWeight:tab===id?'800':'500'}}>{label}</Text></Pressable>)}
   </View>
   <Modal visible={editor!==null} animationType="slide" onRequestClose={()=>setEditor(null)}>
    <SafeAreaView style={{flex:1,backgroundColor:c.bg}}>

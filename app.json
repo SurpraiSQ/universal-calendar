@@ -20,6 +20,12 @@
         {
           "contactsPermission": "Select a parent contact to add to your private lesson records."
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow Universal Calendar to unlock securely with Face ID."
+        }
       ]
     ],
     "experiments": {

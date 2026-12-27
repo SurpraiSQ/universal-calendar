@@ -6,7 +6,7 @@ An iPhone-first app for a private swimming instructor: lessons, clients/optional
 **Active development — not production-ready.** This is an initial implementation, not a released iOS app. No client data should be entered until Supabase, RLS, privacy requirements and backups have been verified.
 
 ## Tech stack
-Expo SDK 58, React Native, TypeScript, Expo Router, Supabase PostgreSQL/Auth/Edge Functions. Target distribution: Apple Unlisted App (after App Review).
+Expo SDK 58, React Native, TypeScript, Expo Router, Supabase PostgreSQL/Auth, SecureStore for local sessions. Target distribution: Apple Unlisted App (after App Review).
 
 ## Setup
 1. Install Node.js LTS and run `npm install`.
@@ -23,7 +23,7 @@ See `docs/PRODUCT.md` and `AGENTS.md`. This public repository must not contain c
 - [x] Basic sign-in/sign-up and calendar/client/payment screens
 - [x] Initial client/child/lesson editing paths
 - [ ] Deployment with a real Supabase project and on-device verification
-- [ ] Remote MCP connector with OAuth and safe approve/commit workflows
+- [ ] Remote MCP connector with OAuth and safe approve/commit workflows (old embedded AI tab removed from testing UI)
 - [ ] Contact deep links and iOS wheel UX final verification
 - [ ] Tests, exports, backups, privacy notice, account deletion, App Store release
 

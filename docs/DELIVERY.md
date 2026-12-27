@@ -1,19 +1,19 @@
 # Delivery checklist and risks
 
 ## Initial code status
-This repository contains an early working-code skeleton for core screens and a database migration. It has not yet been run against the user's Supabase project or tested on their iPhone. The AI handler can propose new parents/students/lessons, but edits, deletes, payment mutations and conversational follow-up need further work. Never call it a finished production MVP.
+This repository contains an early working-code skeleton for core screens and a database migration. It has not yet been run against the user's Supabase project or tested on their iPhone. The Legacy embedded AI was removed from the visible app. External ChatGPT/Claude MCP integration is planned in issue #6 and is not yet available. Never call it a finished production MVP.
 
 ## Required external setup
 - Supabase project created manually by owner in EU region.
 - Email Auth configured; two migrations applied in order.
 - EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY in local .env (NOT committed).
-- Groq key stored as Supabase function secret only and function deployed. Free-tier terms/data usage must be evaluated before real client names are sent.
+- Do NOT deploy the old Groq function. MCP is not yet implemented; no AI features are currently available in test builds.
 - Apple Developer Program, EAS iOS build, App Store review and Apple Unlisted request.
 
 ## Production blockers
 - Verify package versions via `npx expo install --fix`, run TypeScript and Expo checks.
 - Review security policies, foreign keys, deletion paths, payment reconciliation and audit trail.
-- Add editing/rescheduling/delete + safe AI drafts for all supported actions.
+- Add comprehensive lesson and client deletion/export workflows and a secure MCP connector for external AI.
 - Implement backups, export and account deletion for personal data.
 - Implement contact picker and test WhatsApp/Telegram/Viber fallbacks; protect permission to contacts.
 - Test wheel picker and screen layout on physical iPhone, including different sizes.
