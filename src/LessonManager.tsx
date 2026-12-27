@@ -43,7 +43,7 @@ export default function LessonManager() {
  useEffect(()=>{
   if(!supabase){setBooting(false);return;}
   supabase.auth.getUser().then(({data})=>{setUser(data.user);setBooting(false);}).catch(()=>setBooting(false));
-  const {data:sub}=supabase.auth.onAuthStateChange((_event,session)=>setUser(session?.user || null));
+  const {data:sub}=supabase.auth.onAuthStateChange((_event,session)=>{setUser(session?.user || null);if(!session){setParents([]);setStudents([]);setLessons([]);setPayments([]);}});
   return ()=>sub.subscription.unsubscribe();
  },[]);
  const refresh = useCallback(async () => {
@@ -140,7 +140,7 @@ export default function LessonManager() {
  return <SafeAreaView style={{flex:1,backgroundColor:c.bg}}>
   <View style={{padding:18,paddingBottom:8,flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}>
    <View><Text style={{color:c.text,fontSize:23,fontWeight:'800'}}>Universal Calendar</Text><Text style={{color:c.muted,fontSize:12}}>Lesson Manager</Text></View>
-   <Pressable onPress={()=>void refresh()} style={{padding:10}}><Text style={{color:c.primary,fontWeight:'700'}}>Refresh</Text></Pressable>
+   <View style={{flexDirection:"row",alignItems:"center"}}><Pressable onPress={()=>void refresh()} style={{padding:10}}><Text style={{color:c.primary,fontWeight:"700"}}>Refresh</Text></Pressable><Pressable onPress={()=>void supabase?.auth.signOut()} style={{padding:10}}><Text style={{color:c.muted}}>Sign out</Text></Pressable></View>
   </View>
   {Boolean(error)&&<Text style={{color:'#C96E6E',paddingHorizontal:18}}>{error}</Text>}
   <ScrollView contentContainerStyle={{paddingHorizontal:18,paddingBottom:25}} keyboardShouldPersistTaps="handled">
