@@ -55,3 +55,9 @@ Do not expose a database password, `service_role` key, `sb_secret_...` or sessio
 - Settings: enable biometric unlock on a supported enrolled device after signing in with email/password. Lock by leaving the app or relaunching it. Cancel the prompt to check that data stays hidden; sign out and sign in with email/password to recover. This is a local app lock around the saved Supabase session, not a server-side biometric identity provider. No password or biometric data is saved by the app.
 - Face ID cannot be tested in Expo Go on iOS. Use a dedicated signed iOS build to test it. The Settings screen explains the limitation; other features remain testable in Expo Go. Touch ID and Android biometrics require compatible enrolled hardware.
 - After downloading a new ZIP, run `npm.cmd install` and `npx.cmd expo start --go --lan -c` from the directory containing package.json.
+
+### Deleting records and contacting clients
+- Calendar shows each recorded payment below its lesson. Delete payment removes the record, not money from a bank. Payment history has the same action.
+- Delete a lesson after deleting its payments. Delete a student after deleting their lessons. Delete a client after deleting their lessons and students. All deletions require confirmation.
+- Open Clients and tap a client to view their details, edit them, open call, SMS, WhatsApp, Viber or Telegram, and edit or delete students. Add a phone with country code and a Telegram username to use the respective actions. Availability depends on installed apps.
+- Test using fictional records, including partially paid lessons and cancellation of confirmations.
