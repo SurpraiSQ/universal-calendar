@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Universal Calendar",
+    "slug": "universal-calendar",
+    "scheme": "universalcalendar",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.universalcalendar.lessonmanager",
+      "infoPlist": {
+        "NSContactsUsageDescription": "Choose a parent's contact to message about a lesson."
+      }
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

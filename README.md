@@ -1,1 +1,30 @@
-# universal-calendar
+# Universal Calendar — Lesson Manager
+
+An iPhone-first app for a private swimming instructor: lessons, parents/students, payment tracking and a natural-language assistant.
+
+## Status
+**Active development — not production-ready.** This is an initial implementation, not a released iOS app. No client data should be entered until Supabase, RLS, privacy requirements and backups have been verified.
+
+## Tech stack
+Expo SDK 58, React Native, TypeScript, Expo Router, Supabase PostgreSQL/Auth/Edge Functions. Target distribution: Apple Unlisted App (after App Review).
+
+## Setup
+1. Install Node.js LTS and run `npm install`.
+2. Run `npx expo install --fix` to align Expo package versions.
+3. Create a Supabase project **in an EU region**; run the SQL in `supabase/migrations/202612270001_initial.sql` using the Supabase SQL editor or CLI migration workflow.
+4. Copy `.env.example` to `.env` and set your project URL and **publishable** key (never a service-role key).
+5. Run `npx expo start` and open with Expo Go for the first UI/auth tests.
+6. For AI, configure server-side `GROQ_API_KEY` and deploy `supabase/functions/ai-assistant`. AI is not operational until that step.
+
+See `docs/PRODUCT.md` and `AGENTS.md`. This public repository must not contain customer data, real phone numbers, passwords, tokens or secrets.
+
+## MVP implementation progress
+- [x] Architecture and baseline SQL/RLS
+- [x] Basic sign-in/sign-up and calendar/client/payment screens
+- [x] Initial client/child/lesson editing paths
+- [ ] Deployment with a real Supabase project and on-device verification
+- [ ] Production-grade AI workflow for all edit/delete/payment scenarios
+- [ ] Contact deep links and iOS wheel UX final verification
+- [ ] Tests, exports, backups, privacy notice, account deletion, App Store release
+
+Sharing and Google Calendar integrations are **post-release**.
