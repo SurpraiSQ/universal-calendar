@@ -14,7 +14,7 @@ Expo SDK 58, React Native, TypeScript, Expo Router, Supabase PostgreSQL/Auth/Edg
 3. Create a Supabase project **in an EU region**; run the SQL in `supabase/migrations/202612270001_initial.sql` using the Supabase SQL editor or CLI migration workflow.
 4. Copy `.env.example` to `.env` and set your project URL and **publishable** key (never a service-role key).
 5. Run `npx expo start` and open with Expo Go for the first UI/auth tests.
-6. For AI, configure server-side `GROQ_API_KEY` and deploy `supabase/functions/ai-assistant`. AI is not operational until that step.
+6. External AI through an authenticated MCP connector is planned, not deployed. The old Groq AI function is a deprecated prototype and must not be deployed.
 
 See `docs/PRODUCT.md` and `AGENTS.md`. This public repository must not contain customer data, real phone numbers, passwords, tokens or secrets.
 
@@ -23,7 +23,7 @@ See `docs/PRODUCT.md` and `AGENTS.md`. This public repository must not contain c
 - [x] Basic sign-in/sign-up and calendar/client/payment screens
 - [x] Initial client/child/lesson editing paths
 - [ ] Deployment with a real Supabase project and on-device verification
-- [ ] Production-grade AI workflow for all edit/delete/payment scenarios
+- [ ] Remote MCP connector with OAuth and safe approve/commit workflows
 - [ ] Contact deep links and iOS wheel UX final verification
 - [ ] Tests, exports, backups, privacy notice, account deletion, App Store release
 
