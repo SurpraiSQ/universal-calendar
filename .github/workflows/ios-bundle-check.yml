@@ -1,0 +1,22 @@
+name: iOS JavaScript bundle smoke check
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ios-bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Export iOS bundle (no signing required)
+        run: npx expo export --platform ios --output-dir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universal-calendar-ios-js-bundle
+          path: dist/
+          retention-days: 7
